@@ -7,7 +7,7 @@
 - Chụp ảnh bằng camera trước hoặc sau, hoặc tải ảnh từ máy.
 - Thêm chú thích và đánh giá 1–5 sao trước khi đăng.
 - Thư viện ảnh tự cập nhật nhờ Supabase Realtime.
-- Xem chi tiết và xóa ảnh.
+- Xem chi tiết ảnh.
 
 ## Công nghệ
 
@@ -28,4 +28,4 @@ npm run dev
 
 ## Bảo mật
 
-Anon key của Supabase luôn hiển thị phía trình duyệt, nên quyền đọc, ghi và xóa phải được giới hạn bằng Row Level Security trên bảng `media` và bucket `locket-media`.
+Anon key của Supabase luôn hiển thị phía trình duyệt, nên quyền truy cập được giới hạn bằng Row Level Security: công khai chỉ được xem và đăng ảnh, không được sửa hoặc xóa. Chức năng tự xóa ảnh sẽ mở lại khi có đăng nhập.

@@ -17,6 +17,14 @@ function getDeviceId() {
 const currentDeviceId = getDeviceId();
 console.log('Device ID:', currentDeviceId);
 
+// Xóa ảnh cần đăng nhập để xác thực chủ sở hữu ở phía server.
+// Khi chưa có đăng nhập, database không cho phép xóa nên nút xóa được ẩn.
+const DELETE_ENABLED = false;
+
+function canDelete(item) {
+    return DELETE_ENABLED && item.device_id === currentDeviceId;
+}
+
 // ========== DOM ELEMENTS ==========
 const openCameraBtn = document.getElementById('openCameraBtn');
 const uploadImageBtn = document.getElementById('uploadImageBtn');
@@ -83,14 +91,14 @@ function showDetailModal(item) {
     
     // Hiển thị rating sao
     if (item.rating > 0) {
-        detailRating.innerHTML = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+        detailRating.innerHTML = '★'.repeat(Math.min(item.rating, 5)) + '☆'.repeat(Math.max(5 - item.rating, 0));
     } else {
         detailRating.innerHTML = 'Chưa có đánh giá';
     }
     
     // Hiển thị comment
     if (item.comment && item.comment.trim()) {
-        detailComment.innerHTML = item.comment;
+        detailComment.textContent = item.comment;
     } else {
         detailComment.innerHTML = '<span style="color: rgba(255,255,255,0.5);">Chưa có chú thích</span>';
     }
@@ -104,7 +112,7 @@ function showDetailModal(item) {
     }
     
     // Kiểm tra xem người dùng hiện tại có phải chủ sở hữu không
-    const isOwner = item.device_id === currentDeviceId;
+    const isOwner = canDelete(item);
     
     // Thêm hoặc xóa nút xóa trong modal chi tiết
     let deleteBtn = document.getElementById('deletePhotoBtn');
@@ -352,13 +360,14 @@ async function loadPhotos() {
         if (photoCount) photoCount.textContent = `${data.length} ảnh`;
         
         imageGrid.innerHTML = data.map((item, index) => {
-            const isOwner = item.device_id === currentDeviceId;
+            const isOwner = canDelete(item);
+            const rating = Number(item.rating) || 0;
             return `
             <div class="image-item" data-index="${index}">
-                <img src="${item.url}" alt="photo" loading="lazy">
+                <img src="${escapeAttr(item.url)}" alt="photo" loading="lazy">
                 ${item.comment ? `<div class="image-comment">💬 ${escapeHtml(item.comment.substring(0, 20))}</div>` : ''}
-                ${item.rating > 0 ? `<div class="image-rating">${'★'.repeat(item.rating)}</div>` : ''}
-                ${isOwner ? `<div class="image-delete-badge" data-id="${item.id}">🗑️</div>` : ''}
+                ${rating > 0 ? `<div class="image-rating">${'★'.repeat(Math.min(rating, 5))}</div>` : ''}
+                ${isOwner ? `<div class="image-delete-badge" data-id="${escapeAttr(item.id)}">🗑️</div>` : ''}
             </div>
         `}).join('');
         
@@ -431,6 +440,10 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function escapeAttr(value) {
+    return escapeHtml(String(value ?? '')).replace(/"/g, '&quot;');
 }
 
 // ========== UPLOAD TỪ FILE ==========
